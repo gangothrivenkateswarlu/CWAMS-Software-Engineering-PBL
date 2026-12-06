@@ -13,7 +13,7 @@ Use the test accounts below to log in and verify all three roles on the live por
 | :--- | :--- | :--- | :--- |
 | **Administrator** | `admin` | `admin` | Create/manage Faculty & Student accounts |
 | **Faculty** | `FAC101` | `fac@101` | Post assignments, view/grade PDFs, export CSV |
-| **Student** | `23CSE001` | `stu@001` | CSE • 3rd Year - Sem 5 • Section A |
+| **Student** | `23CSE111` | `stu@111` | CSE • 2rd Year - Sem 3 • Section A |
 
 ---
 
