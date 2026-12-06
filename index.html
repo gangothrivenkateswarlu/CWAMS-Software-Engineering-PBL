@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CWAMS Portal — College Work Assignment Management System</title>
+  <!-- Firebase Compat SDKs (Firestore Only - 100% Free Spark Plan) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-main);
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Login Card */
+    .login-wrapper {
+      width: 100%;
+      max-width: 440px;
+      margin-top: 40px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-header { text-align: center; margin-bottom: 24px; }
+    .brand-icon { font-size: 36px; margin-bottom: 8px; }
+    .brand-header h1 { font-size: 24px; font-weight: 700; color: var(--text-main); }
+    .brand-header p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text-main);
+      background: #f8fafc;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.99); }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; }
+
+    .sync-badge {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .dot-live {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    /* Main Workspace Container */
+    .workspace {
+      width: 100%;
+      max-width: 1050px;
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      margin-top: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .user-meta h2 { font-size: 21px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .role-pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+    .role-pill.admin { background: #fef3c7; color: #92400e; }
+    .role-pill.student { background: #dcfce7; color: #166534; }
+    .user-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-value { font-size: 26px; font-weight: 700; color: var(--text-main); margin-top: 6px; }
+
+    /* Section Panels */
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .panel-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--text-main); }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    /* Cards & Lists */
+    .assignment-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 17px; font-weight: 700; color: var(--text-main); }
+    .card-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .badge {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 600;
+    }
+    .badge-date { background: #eff6ff; color: #1d4ed8; }
+    .badge-done { background: #dcfce7; color: #166534; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; color: #475569; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    iframe.pdf-frame {
+      width: 100%;
+      height: 68vh;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .alert-err {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .helper-note { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 1. LOGIN SCREEN ================= -->
+  <div id="loginView" class="login-wrapper">
+    <div class="brand-header">
+      <div class="brand-icon">🎓</div>
+      <h1>CWAMS Portal</h1>
+      <p>College Work Assignment Management System</p>
+    </div>
+
+    <div id="loginError" class="alert-err hidden"></div>
+
+    <div class="form-group">
+      <label for="loginRole">Select Role</label>
+      <select id="loginRole" onchange="updateLoginPlaceholder()">
+        <option value="student">Student</option>
+        <option value="faculty">Faculty (Staff)</option>
+        <option value="admin">Administrator</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label id="loginIdLabel" for="loginUserId">Roll Number / User ID</label>
+      <input type="text" id="loginUserId" placeholder="e.g. 22CSE101" autocomplete="username" />
+    </div>
+
+    <div class="form-group">
+      <label for="loginPassword">Password</label>
+      <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" />
+    </div>
+
+    <button class="btn btn-primary btn-block" onclick="handleLogin()">Login to Dashboard</button>
+
+    <div class="sync-badge">
+      <span class="dot-live"></span><strong>Live Cloud Sync Active:</strong> Admin-controlled portal connected to Firebase
+    </div>
+  </div>
+
+  <!-- ================= 2. ADMINISTRATOR DASHBOARD ================= -->
+  <div id="adminView" class="workspace hidden">
+    <div class="topbar">
+      <div class="user-meta">
+        <h2>System Administrator <span class="role-pill admin">Admin</span></h2>
+        <div class="user-sub">Exclusive Account Provisioning & User Management Console</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="openAdminPassModal()">🔑 Change Admin Password</button>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Registered Accounts</div>
+        <div class="stat-value" id="adminTotalUsers">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Faculty Accounts</div>
+        <div class="stat-value" id="adminFacultyCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Student Accounts</div>
+        <div class="stat-value" id="adminStudentCount">0</div>
+      </div>
+    </div>
+
+    <!-- Create Account Panel -->
+    <div class="panel">
+      <div class="panel-title">➕ Create New Account (Faculty or Student)</div>
+      <div class="grid-form">
+        <div>
+          <label style="font-size:12px;font-weight:600;">Account Type</label>
+          <select id="newAccRole" onchange="toggleAdminAccountFields()">
+            <option value="student">Student</option>
+            <option value="faculty">Faculty (Staff)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Full Name</label>
+          <input type="text" id="newAccName" placeholder="e.g. Ananya Rao / Dr. Sharma" />
+        </div>
+        <div>
+          <label id="newAccIdLabel" style="font-size:12px;font-weight:600;">Roll Number (Login ID)</label>
+          <input type="text" id="newAccId" placeholder="e.g. 22CSE101" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Assign Password</label>
+          <input type="text" id="newAccPass" placeholder="e.g. pass1234" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Branch / Department</label>
+          <select id="newAccBranch">
+            <option value="CSE">CSE</option>
+            <option value="ECE">ECE</option>
+            <option value="EEE">EEE</option>
+            <option value="MECH">MECH</option>
+            <option value="CIVIL">CIVIL</option>
+            <option value="IT">IT</option>
+            <option value="AIML">AIML</option>
+          </select>
+        </div>
+        <div id="studentYearWrap">
+          <label style="font-size:12px;font-weight:600;">Year & Semester</label>
+          <select id="newAccYear">
+            <option value="1st Year - Sem 1">1st Year - Sem 1</option>
+            <option value="1st Year - Sem 2">1st Year - Sem 2</option>
+            <option value="2nd Year - Sem 3">2nd Year - Sem 3</option>
+            <option value="2nd Year - Sem 4">2nd Year - Sem 4</option>
+            <option value="3rd Year - Sem 5">3rd Year - Sem 5</option>
+            <option value="3rd Year - Sem 6">3rd Year - Sem 6</option>
+            <option value="4th Year - Sem 7">4th Year - Sem 7</option>
+            <option value="4th Year - Sem 8">4th Year - Sem 8</option>
+          </select>
+        </div>
+        <div id="studentSecWrap">
+          <label style="font-size:12px;font-weight:600;">Section</label>
+          <select id="newAccSection">
+            <option value="Section A">Section A</option>
+            <option value="Section B">Section B</option>
+            <option value="Section C">Section C</option>
+            <option value="Section D">Section D</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn btn-success btn-block" onclick="createAccount()">Create Account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Registered Users Table -->
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div class="panel-title" style="margin:0;">Registered Accounts Directory</div>
+        <select id="adminFilterRole" style="width:auto;" onchange="renderAdminUsers()">
+          <option value="ALL">All Accounts</option>
+          <option value="faculty">Faculty Only</option>
+          <option value="student">Students Only</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Login ID / Roll No</th>
+              <th>Full Name</th>
+              <th>Class / Dept</th>
+              <th>Password</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. FACULTY DASHBOARD ================= -->
+  <div id="facultyView" class="workspace hidden">
+    <div class="topbar">
+      <div class="user-meta">
+        <h2><span id="facDisplayName">Faculty</span> <span class="role-pill">Faculty</span></h2>
+        <div class="user-sub" id="facSubMeta">Department Workspace</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">My Posted Assignments</div>
+        <div class="stat-value" id="facStatPosted">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Completed Submissions</div>
+        <div class="stat-value" id="facStatSubs">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Evaluated / Graded</div>
+        <div class="stat-value" id="facStatGraded">0 / 0</div>
+      </div>
+    </div>
+
+    <!-- Post New Assignment -->
+    <div class="panel">
+      <div class="panel-title">Post New Assignment & Question PDF</div>
+      <div class="grid-form">
+        <div>
+          <label style="font-size:12px;font-weight:600;">Assignment Title</label>
+          <input type="text" id="assignTitle" placeholder="e.g. Data Structures Lab 4" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Subject Code</label>
+          <input type="text" id="assignSubject" placeholder="e.g. CSE-302" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Target Branch</label>
+          <select id="assignBranch">
+            <option value="CSE">CSE</option>
+            <option value="ECE">ECE</option>
+            <option value="EEE">EEE</option>
+            <option value="MECH">MECH</option>
+            <option value="CIVIL">CIVIL</option>
+            <option value="IT">IT</option>
+            <option value="AIML">AIML</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Year & Semester</label>
+          <select id="assignYear">
+            <option value="1st Year - Sem 1">1st Year - Sem 1</option>
+            <option value="1st Year - Sem 2">1st Year - Sem 2</option>
+            <option value="2nd Year - Sem 3">2nd Year - Sem 3</option>
+            <option value="2nd Year - Sem 4">2nd Year - Sem 4</option>
+            <option value="3rd Year - Sem 5">3rd Year - Sem 5</option>
+            <option value="3rd Year - Sem 6">3rd Year - Sem 6</option>
+            <option value="4th Year - Sem 7">4th Year - Sem 7</option>
+            <option value="4th Year - Sem 8">4th Year - Sem 8</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Section</label>
+          <select id="assignSection">
+            <option value="Section A">Section A</option>
+            <option value="Section B">Section B</option>
+            <option value="Section C">Section C</option>
+            <option value="Section D">Section D</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Due Date</label>
+          <input type="date" id="assignDueDate" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Question Paper PDF (Max 750 KB)</label>
+          <input type="file" id="assignPdfFile" accept="application/pdf" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;">Or Question Drive/PDF Link (Optional)</label>
+          <input type="url" id="assignPdfLink" placeholder="https://drive.google.com/..." />
+        </div>
+        <div>
+          <button id="postAssignBtn" class="btn btn-success btn-block" onclick="postAssignment()">+ Post Assignment</button>
+        </div>
+      </div>
+      <div class="helper-note">Tip: Upload a PDF under 750 KB directly, or paste a Google Drive link for larger scanned question papers.</div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="font-size:17px;">My Posted Assignments</h3>
+      <select id="facFilterBranch" style="width:auto;" onchange="renderFacultyAssignments()">
+        <option value="ALL">All Classes / Branches</option>
+        <option value="CSE">CSE</option>
+        <option value="ECE">ECE</option>
+        <option value="EEE">EEE</option>
+        <option value="MECH">MECH</option>
+        <option value="CIVIL">CIVIL</option>
+        <option value="IT">IT</option>
+        <option value="AIML">AIML</option>
+      </select>
+    </div>
+
+    <div id="facultyAssignmentsList"></div>
+  </div>
+
+  <!-- ================= 4. STUDENT DASHBOARD ================= -->
+  <div id="studentView" class="workspace hidden">
+    <div class="topbar">
+      <div class="user-meta">
+        <h2><span id="stuDisplayName">Student</span> <span class="role-pill student">Student</span></h2>
+        <div class="user-sub" id="stuLockedClassInfo">Roll No • Branch • Year • Section</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Assigned to My Class</div>
+        <div class="stat-value" id="stuStatTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Submitted</div>
+        <div class="stat-value" id="stuStatSubmitted">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value" id="stuStatPending">0</div>
+      </div>
+    </div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="font-size:17px;">Class Assignments</h3>
+      <select id="stuFilterStatus" style="width:auto;" onchange="renderStudentAssignments()">
+        <option value="ALL">All Assignments</option>
+        <option value="PENDING">Pending Only</option>
+        <option value="SUBMITTED">Submitted Only</option>
+      </select>
+    </div>
+
+    <div id="studentAssignmentsList"></div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div id="pdfViewerModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="pdfModalTitle" style="font-size:16px;">Document Viewer</h3>
+        <div style="display:flex; gap:8px;">
+          <a id="pdfDownloadBtn" class="btn btn-primary btn-sm" download="document.pdf">⬇ Download PDF</a>
+          <button class="btn btn-danger btn-sm" onclick="closeModal('pdfViewerModal')">Close</button>
+        </div>
+      </div>
+      <iframe id="pdfModalFrame" class="pdf-frame"></iframe>
+    </div>
+  </div>
+
+  <div id="submissionsModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="subModalHeading" style="font-size:17px;">Student Submissions</h3>
+          <div id="subModalSubheading" style="font-size:12.5px; color:var(--text-muted);"></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-success btn-sm" onclick="exportAssignmentCSV()">📊 Download Marks (CSV)</button>
+          <button class="btn btn-danger btn-sm" onclick="closeModal('submissionsModal')">Close</button>
+        </div>
+      </div>
+      <div id="submissionsModalBody"></div>
+    </div>
+  </div>
+
+  <div id="studentSubmitModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="stuSubmitTitle" style="font-size:16px;">Upload Solution PDF</h3>
+        <button class="btn btn-danger btn-sm" onclick="closeModal('studentSubmitModal')">Close</button>
+      </div>
+      <input type="hidden" id="submitAssignId" />
+      <div class="form-group">
+        <label>Select Solution PDF File (Max 750 KB)</label>
+        <input type="file" id="stuSolutionPdf" accept="application/pdf" />
+      </div>
+      <div class="form-group">
+        <label>Or Paste Google Drive / Solution Link (Optional)</label>
+        <input type="url" id="stuSolutionLink" placeholder="https://drive.google.com/..." />
+      </div>
+      <div class="form-group">
+        <label>Additional Notes (Optional)</label>
+        <textarea id="stuSolutionNotes" rows="2" placeholder="Any short note for your faculty..."></textarea>
+      </div>
+      <button id="confirmSubmitBtn" class="btn btn-primary btn-block" onclick="submitStudentWork()">Submit Assignment</button>
+    </div>
+  </div>
+
+  <div id="adminPassModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="modal-header">
+        <h3 style="font-size:16px;">Change Admin Password</h3>
+        <button class="btn btn-danger btn-sm" onclick="closeModal('adminPassModal')">Close</button>
+      </div>
+      <div class="form-group">
+        <label>New Admin Password</label>
+        <input type="text" id="newAdminPasswordInput" placeholder="Enter new master password" />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveNewAdminPassword()">Update Password</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. FIREBASE CONFIGURATION (Replace with your CWA-Project config)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGBygWkCuwChUh876FwDuB8akmKaOQOaY",
+      authDomain: "cwa-project-e327f.firebaseapp.com",
+      projectId: "cwa-project-e327f",
+      storageBucket: "cwa-project-e327f.firebasestorage.app",
+      messagingSenderId: "344267511634",
+      appId: "1:344267511634:web:96260bc877e35f15060c8b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const usersCol = db.collection("users");
+    const assignmentsCol = db.collection("assignments");
+    const submissionsCol = db.collection("submissions");
+    const settingsDoc = db.collection("settings").doc("adminConfig");
+
+    // Global State
+    let currentUser = null;
+    let allUsers = [];
+    let allAssignments = [];
+    let allSubmissions = [];
+    let activeModalAssignId = null;
+
+    // Real-time Firestore Listeners
+    usersCol.onSnapshot(snap => {
+      allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (currentUser && currentUser.role === "admin") renderAdminUsers();
+    });
+
+    assignmentsCol.onSnapshot(snap => {
+      allAssignments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (currentUser && currentUser.role === "faculty") renderFacultyAssignments();
+      if (currentUser && currentUser.role === "student") renderStudentAssignments();
+    });
+
+    submissionsCol.onSnapshot(snap => {
+      allSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (currentUser && currentUser.role === "faculty") {
+        renderFacultyAssignments();
+        if (activeModalAssignId) openSubmissionsModal(activeModalAssignId);
+      }
+      if (currentUser && currentUser.role === "student") renderStudentAssignments();
+    });
+
+    // =========================================================================
+    // 2. AUTHENTICATION (ADMIN, FACULTY & STUDENT)
+    // =========================================================================
+    function updateLoginPlaceholder() {
+      const role = document.getElementById("loginRole").value;
+      const label = document.getElementById("loginIdLabel");
+      const input = document.getElementById("loginUserId");
+      if (role === "admin") {
+        label.textContent = "Admin Username";
+        input.placeholder = "admin";
+      } else if (role === "faculty") {
+        label.textContent = "Staff ID / Username";
+        input.placeholder = "e.g. FAC101";
+      } else {
+        label.textContent = "Roll Number";
+        input.placeholder = "e.g. 22CSE101";
+      }
+    }
+
+    async function handleLogin() {
+      const role = document.getElementById("loginRole").value;
+      const userId = document.getElementById("loginUserId").value.trim();
+      const pass = document.getElementById("loginPassword").value.trim();
+      const errBox = document.getElementById("loginError");
+      errBox.classList.add("hidden");
+
+      if (!userId || !pass) {
+        errBox.textContent = "Please enter both User ID and Password.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      if (role === "admin") {
+        let masterPass = "cwams@2026";
+        try {
+          const docSnap = await settingsDoc.get();
+          if (docSnap.exists && docSnap.data().password) {
+            masterPass = docSnap.data().password;
+          }
+        } catch (e) { console.warn("Using default admin password."); }
+
+        if (userId.toLowerCase() === "admin" && pass === masterPass) {
+          currentUser = { role: "admin", userId: "admin", name: "System Administrator" };
+          showWorkspace("adminView");
+          renderAdminUsers();
+        } else {
+          errBox.textContent = "Invalid Administrator username or password.";
+          errBox.classList.remove("hidden");
+        }
+        return;
+      }
+
+      // Check Faculty or Student in Firestore
+      try {
+        const snap = await usersCol
+          .where("role", "==", role)
+          .where("userId", "==", userId)
+          .where("password", "==", pass)
+          .get();
+
+        if (snap.empty) {
+          errBox.textContent = "Invalid ID or Password. Contact Administrator if you don't have an account.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        const userData = { id: snap.docs[0].id, ...snap.docs[0].data() };
+        currentUser = userData;
+
+        if (role === "faculty") {
+          document.getElementById("facDisplayName").textContent = userData.name;
+          document.getElementById("facSubMeta").textContent = `Staff ID: ${userData.userId} • Department: ${userData.branch}`;
+          document.getElementById("assignBranch").value = userData.branch || "CSE";
+          showWorkspace("facultyView");
+          renderFacultyAssignments();
+        } else {
+          document.getElementById("stuDisplayName").textContent = userData.name;
+          document.getElementById("stuLockedClassInfo").textContent =
+            `Roll No: ${userData.userId} • ${userData.branch} • ${userData.year} • ${userData.section}`;
+          showWorkspace("studentView");
+          renderStudentAssignments();
+        }
+      } catch (err) {
+        errBox.textContent = "Database error: " + err.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function showWorkspace(viewId) {
+      ["loginView", "adminView", "facultyView", "studentView"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(viewId).classList.remove("hidden");
+    }
+
+    function logout() {
+      currentUser = null;
+      activeModalAssignId = null;
+      document.getElementById("loginPassword").value = "";
+      showWorkspace("loginView");
+    }
+
+    // =========================================================================
+    // 3. ADMINISTRATOR ACCOUNT PROVISIONING
+    // =========================================================================
+    function toggleAdminAccountFields() {
+      const role = document.getElementById("newAccRole").value;
+      const isStu = role === "student";
+      document.getElementById("newAccIdLabel").textContent = isStu ? "Roll Number (Login ID)" : "Staff ID (Login ID)";
+      document.getElementById("newAccId").placeholder = isStu ? "e.g. 22CSE101" : "e.g. FAC101";
+      document.getElementById("studentYearWrap").classList.toggle("hidden", !isStu);
+      document.getElementById("studentSecWrap").classList.toggle("hidden", !isStu);
+    }
+
+    async function createAccount() {
+      const role = document.getElementById("newAccRole").value;
+      const name = document.getElementById("newAccName").value.trim();
+      const userId = document.getElementById("newAccId").value.trim();
+      const password = document.getElementById("newAccPass").value.trim();
+      const branch = document.getElementById("newAccBranch").value;
+      const year = document.getElementById("newAccYear").value;
+      const section = document.getElementById("newAccSection").value;
+
+      if (!name || !userId || !password) {
+        alert("Please fill in Full Name, Login ID, and Password.");
+        return;
+      }
+
+      const exists = allUsers.some(u => u.userId.toLowerCase() === userId.toLowerCase());
+      if (exists) {
+        alert("An account with this Login ID / Roll Number already exists!");
+        return;
+      }
+
+      const payload = {
+        role,
+        name,
+        userId,
+        password,
+        branch,
+        year: role === "student" ? year : "",
+        section: role === "student" ? section : "",
+        createdAt: new Date().toISOString()
+      };
+
+      await usersCol.add(payload);
+      document.getElementById("newAccName").value = "";
+      document.getElementById("newAccId").value = "";
+      document.getElementById("newAccPass").value = "";
+      alert(`${role === "faculty" ? "Faculty" : "Student"} account created for ${name}!`);
+    }
+
+    function renderAdminUsers() {
+      const filter = document.getElementById("adminFilterRole").value;
+      const facCount = allUsers.filter(u => u.role === "faculty").length;
+      const stuCount = allUsers.filter(u => u.role === "student").length;
+
+      document.getElementById("adminTotalUsers").textContent = allUsers.length;
+      document.getElementById("adminFacultyCount").textContent = facCount;
+      document.getElementById("adminStudentCount").textContent = stuCount;
+
+      const list = filter === "ALL" ? allUsers : allUsers.filter(u => u.role === filter);
+      const tbody = document.getElementById("adminUsersTable");
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;">No accounts created yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(u => `
+        <tr>
+          <td><span class="badge">${u.role.toUpperCase()}</span></td>
+          <td><strong>${u.userId}</strong></td>
+          <td>${u.name}</td>
+          <td>${u.role === "student" ? `${u.branch} • ${u.year} • ${u.section}` : `${u.branch} Dept`}</td>
+          <td><code>${u.password}</code></td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="resetUserPassword('${u.id}', '${u.name}')">Reset Pass</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteUserAccount('${u.id}', '${u.name}')">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function resetUserPassword(docId, name) {
+      const newPass = prompt(`Enter new password for ${name}:`);
+      if (!newPass || !newPass.trim()) return;
+      await usersCol.doc(docId).update({ password: newPass.trim() });
+      alert("Password updated!");
+    }
+
+    async function deleteUserAccount(docId, name) {
+      if (!confirm(`Delete account for ${name}?`)) return;
+      await usersCol.doc(docId).delete();
+    }
+
+    function openAdminPassModal() {
+      document.getElementById("newAdminPasswordInput").value = "";
+      document.getElementById("adminPassModal").classList.remove("hidden");
+    }
+
+    async function saveNewAdminPassword() {
+      const p = document.getElementById("newAdminPasswordInput").value.trim();
+      if (p.length < 4) { alert("Password must be at least 4 characters."); return; }
+      await settingsDoc.set({ password: p }, { merge: true });
+      closeModal("adminPassModal");
+      alert("Admin password updated successfully!");
+    }
+    // =========================================================================
+    // 4. PDF UTILITIES & BUILT-IN VIEWER
+    // =========================================================================
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve("");
+        if (file.type !== "application/pdf") {
+          return reject(new Error("Please select a valid PDF file (.pdf)."));
+        }
+        if (file.size > 750 * 1024) {
+          return reject(new Error("PDF exceeds 750 KB limit for direct upload. Please compress it or paste a Google Drive link instead."));
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Failed to read PDF file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openPdfViewer(title, base64Data, externalLink) {
+      if (base64Data) {
+        document.getElementById("pdfModalTitle").textContent = title;
+        document.getElementById("pdfModalFrame").src = base64Data;
+        const dlBtn = document.getElementById("pdfDownloadBtn");
+        dlBtn.href = base64Data;
+        dlBtn.download = title.replace(/[^a-z0-9]/gi, "_").toLowerCase() + ".pdf";
+        dlBtn.classList.remove("hidden");
+        document.getElementById("pdfViewerModal").classList.remove("hidden");
+      } else if (externalLink) {
+        window.open(externalLink, "_blank", "noopener,noreferrer");
+      } else {
+        alert("No PDF or link attached to this item.");
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+      if (id === "pdfViewerModal") {
+        document.getElementById("pdfModalFrame").src = "";
+      }
+      if (id === "submissionsModal") {
+        activeModalAssignId = null;
+      }
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return "No Date";
+      const parts = isoDate.split("-");
+      return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : isoDate;
+    }
+
+    // =========================================================================
+    // 5. FACULTY WORKSPACE (POST, VIEW PDF, GRADE & EXPORT CSV)
+    // =========================================================================
+    async function postAssignment() {
+      const title = document.getElementById("assignTitle").value.trim();
+      const subject = document.getElementById("assignSubject").value.trim();
+      const branch = document.getElementById("assignBranch").value;
+      const year = document.getElementById("assignYear").value;
+      const section = document.getElementById("assignSection").value;
+      const dueDate = document.getElementById("assignDueDate").value;
+      const pdfFile = document.getElementById("assignPdfFile").files[0];
+      const pdfLink = document.getElementById("assignPdfLink").value.trim();
+
+      if (!title || !subject || !dueDate) {
+        alert("Please fill in Assignment Title, Subject Code, and Due Date.");
+        return;
+      }
+
+      const btn = document.getElementById("postAssignBtn");
+      btn.disabled = true;
+      btn.textContent = "Uploading...";
+
+      try {
+        const questionPdfBase64 = await fileToBase64(pdfFile);
+
+        await assignmentsCol.add({
+          title,
+          subject,
+          branch,
+          year,
+          section,
+          dueDate,
+          questionPdfBase64,
+          questionPdfLink: pdfLink,
+          facultyId: currentUser.userId,
+          facultyName: currentUser.name,
+          createdAt: new Date().toISOString()
+        });
+
+        document.getElementById("assignTitle").value = "";
+        document.getElementById("assignSubject").value = "";
+        document.getElementById("assignDueDate").value = "";
+        document.getElementById("assignPdfFile").value = "";
+        document.getElementById("assignPdfLink").value = "";
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "+ Post Assignment";
+      }
+    }
+
+    function renderFacultyAssignments() {
+      const filterBranch = document.getElementById("facFilterBranch").value;
+      const myAssigns = allAssignments.filter(a => a.facultyId === currentUser.userId);
+      const myAssignIds = new Set(myAssigns.map(a => a.id));
+      const mySubs = allSubmissions.filter(s => myAssignIds.has(s.assignmentId));
+      const gradedCount = mySubs.filter(s => s.marks !== undefined && s.marks !== "").length;
+
+      document.getElementById("facStatPosted").textContent = myAssigns.length;
+      document.getElementById("facStatSubs").textContent = mySubs.length;
+      document.getElementById("facStatGraded").textContent = `${gradedCount} / ${mySubs.length}`;
+
+      const visible = filterBranch === "ALL"
+        ? myAssigns
+        : myAssigns.filter(a => a.branch === filterBranch);
+
+      const container = document.getElementById("facultyAssignmentsList");
+      if (!visible.length) {
+        container.innerHTML = `<div class="panel" style="text-align:center;color:#64748b;">No assignments posted yet. Use the form above to create one.</div>`;
+        return;
+      }
+
+      container.innerHTML = visible.map(a => {
+        const subs = allSubmissions.filter(s => s.assignmentId === a.id);
+        const hasQuestionDoc = Boolean(a.questionPdfBase64 || a.questionPdfLink);
+        return `
+          <div class="assignment-card">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${a.title} <span style="color:#64748b;font-weight:500;">(${a.subject})</span></div>
+                <div class="card-badges">
+                  <span class="badge">${a.branch}</span>
+                  <span class="badge">${a.year}</span>
+                  <span class="badge">${a.section}</span>
+                  <span class="badge badge-date">Due: ${formatDisplayDate(a.dueDate)}</span>
+                </div>
+              </div>
+              <span class="badge badge-done">${subs.length} Submission(s)</span>
+            </div>
+            <div class="card-actions">
+              ${hasQuestionDoc ? `<button class="btn btn-outline btn-sm" onclick="viewAssignmentQuestion('${a.id}')">📄 View Question PDF</button>` : ""}
+              <button class="btn btn-primary btn-sm" onclick="openSubmissionsModal('${a.id}')">👥 View Students & Grade (${subs.length})</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteAssignment('${a.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function viewAssignmentQuestion(assignId) {
+      const a = allAssignments.find(x => x.id === assignId);
+      if (!a) return;
+      openPdfViewer(`${a.subject} - ${a.title} (Question Paper)`, a.questionPdfBase64, a.questionPdfLink);
+    }
+
+    async function deleteAssignment(assignId) {
+      if (!confirm("Delete this assignment and all its student submissions?")) return;
+      await assignmentsCol.doc(assignId).delete();
+      const related = allSubmissions.filter(s => s.assignmentId === assignId);
+      for (const s of related) {
+        await submissionsCol.doc(s.id).delete();
+      }
+    }
+
+    function openSubmissionsModal(assignId) {
+      activeModalAssignId = assignId;
+      const a = allAssignments.find(x => x.id === assignId);
+      if (!a) return;
+
+      document.getElementById("subModalHeading").textContent = `${a.title} (${a.subject})`;
+      document.getElementById("subModalSubheading").textContent = `${a.branch} • ${a.year} • ${a.section} • Due: ${formatDisplayDate(a.dueDate)}`;
+
+      const classStudents = allUsers.filter(u =>
+        u.role === "student" &&
+        u.branch === a.branch &&
+        u.year === a.year &&
+        u.section === a.section
+      );
+
+      const subs = allSubmissions.filter(s => s.assignmentId === assignId);
+      const body = document.getElementById("submissionsModalBody");
+
+      if (!classStudents.length && !subs.length) {
+        body.innerHTML = `<p style="color:#64748b;padding:12px 0;">No students registered in ${a.branch} ${a.year} ${a.section} yet.</p>`;
+        document.getElementById("submissionsModal").classList.remove("hidden");
+        return;
+      }
+
+      // Merge registered class students with submissions
+      const rows = classStudents.map(stu => {
+        const sub = subs.find(s => s.studentId === stu.userId);
+        return { studentId: stu.userId, studentName: stu.name, sub };
+      });
+
+      // Include any submission if student profile was modified later
+      subs.forEach(s => {
+        if (!rows.some(r => r.studentId === s.studentId)) {
+          rows.push({ studentId: s.studentId, studentName: s.studentName, sub: s });
+        }
+      });
+
+      body.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll No</th>
+                <th>Student Name</th>
+                <th>Status</th>
+                <th>Solution PDF / Link</th>
+                <th>Marks</th>
+                <th>Remarks</th>
+                <th>Save</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => {
+                if (!r.sub) {
+                  return `
+                    <tr>
+                      <td><strong>${r.studentId}</strong></td>
+                      <td>${r.studentName}</td>
+                      <td><span class="badge badge-pending">Pending</span></td>
+                      <td style="color:#94a3b8;">Not uploaded</td>
+                      <td>—</td>
+                      <td>—</td>
+                      <td>—</td>
+                    </tr>
+                  `;
+                }
+                const hasSol = Boolean(r.sub.solutionPdfBase64 || r.sub.solutionLink);
+                return `
+                  <tr>
+                    <td><strong>${r.studentId}</strong></td>
+                    <td>${r.studentName}${r.sub.notes ? `<div style="font-size:11.5px;color:#64748b;">Note: ${r.sub.notes}</div>` : ""}</td>
+                    <td><span class="badge badge-done">Submitted</span></td>
+                    <td>
+                      ${hasSol
+                        ? `<button class="btn btn-outline btn-sm" onclick="viewStudentSolution('${r.sub.id}')">📄 View Solution</button>`
+                        : `<span style="color:#94a3b8;">No file</span>`}
+                    </td>
+                    <td><input type="text" id="marks_${r.sub.id}" value="${r.sub.marks || ""}" placeholder="e.g. 9/10" style="width:75px;padding:6px;" /></td>
+                    <td><input type="text" id="rem_${r.sub.id}" value="${r.sub.remarks || ""}" placeholder="Good work" style="width:130px;padding:6px;" /></td>
+                    <td><button class="btn btn-success btn-sm" onclick="saveGrade('${r.sub.id}')">Save</button></td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById("submissionsModal").classList.remove("hidden");
+    }
+
+    function viewStudentSolution(subId) {
+      const s = allSubmissions.find(x => x.id === subId);
+      if (!s) return;
+      openPdfViewer(`${s.studentId} - ${s.studentName} (Solution)`, s.solutionPdfBase64, s.solutionLink);
+    }
+
+    async function saveGrade(subId) {
+      const marks = document.getElementById(`marks_${subId}`).value.trim();
+      const remarks = document.getElementById(`rem_${subId}`).value.trim();
+      await submissionsCol.doc(subId).update({ marks, remarks });
+      alert("Marks & remarks saved!");
+    }
+
+    function exportAssignmentCSV() {
+      if (!activeModalAssignId) return;
+      const a = allAssignments.find(x => x.id === activeModalAssignId);
+      if (!a) return;
+
+      const classStudents = allUsers.filter(u =>
+        u.role === "student" &&
+        u.branch === a.branch &&
+        u.year === a.year &&
+        u.section === a.section
+      );
+      const subs = allSubmissions.filter(s => s.assignmentId === a.id);
+
+      const csvRows = [
+        ["Roll Number", "Student Name", "Branch", "Year", "Section", "Subject", "Assignment", "Status", "Marks", "Remarks"]
+      ];
+
+      classStudents.forEach(stu => {
+        const sub = subs.find(s => s.studentId === stu.userId);
+        csvRows.push([
+          stu.userId,
+          stu.name,
+          stu.branch,
+          stu.year,
+          stu.section,
+          a.subject,
+          a.title,
+          sub ? "Submitted" : "Pending",
+          sub && sub.marks ? sub.marks : "",
+          sub && sub.remarks ? sub.remarks : ""
+        ]);
+      });
+
+      const csvContent = csvRows.map(r =>
+        r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(",")
+      ).join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${a.subject}_${a.branch}_${a.section.replace(/\s+/g, "")}_Marks.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 6. STUDENT WORKSPACE (LOCKED CLASS VIEW & SOLUTION UPLOAD)
+    // =========================================================================
+    function renderStudentAssignments() {
+      const filterStatus = document.getElementById("stuFilterStatus").value;
+      const myAssigns = allAssignments.filter(a =>
+        a.branch === currentUser.branch &&
+        a.year === currentUser.year &&
+        a.section === currentUser.section
+      );
+
+      let subCount = 0;
+      myAssigns.forEach(a => {
+        if (allSubmissions.some(s => s.assignmentId === a.id && s.studentId === currentUser.userId)) {
+          subCount++;
+        }
+      });
+
+      document.getElementById("stuStatTotal").textContent = myAssigns.length;
+      document.getElementById("stuStatSubmitted").textContent = subCount;
+      document.getElementById("stuStatPending").textContent = myAssigns.length - subCount;
+
+      const filtered = myAssigns.filter(a => {
+        const isSub = allSubmissions.some(s => s.assignmentId === a.id && s.studentId === currentUser.userId);
+        if (filterStatus === "PENDING") return !isSub;
+        if (filterStatus === "SUBMITTED") return isSub;
+        return true;
+      });
+
+      const container = document.getElementById("studentAssignmentsList");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="panel" style="text-align:center;color:#64748b;">No assignments found for ${currentUser.branch} • ${currentUser.year} • ${currentUser.section}.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(a => {
+        const mySub = allSubmissions.find(s => s.assignmentId === a.id && s.studentId === currentUser.userId);
+        const hasQuestionDoc = Boolean(a.questionPdfBase64 || a.questionPdfLink);
+        return `
+          <div class="assignment-card">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${a.title} <span style="color:#64748b;font-weight:500;">(${a.subject})</span></div>
+                <div class="card-badges">
+                  <span class="badge">Faculty: ${a.facultyName}</span>
+                  <span class="badge badge-date">Due: ${formatDisplayDate(a.dueDate)}</span>
+                </div>
+              </div>
+              ${mySub
+                ? `<span class="badge badge-done">✓ Submitted${mySub.marks ? ` • Marks: ${mySub.marks}` : ""}</span>`
+                : `<span class="badge badge-pending">Pending</span>`}
+            </div>
+            ${mySub && mySub.remarks ? `<div style="font-size:13px;color:#1e3a8a;margin-top:6px;"><strong>Faculty Remarks:</strong> ${mySub.remarks}</div>` : ""}
+            <div class="card-actions">
+              ${hasQuestionDoc ? `<button class="btn btn-outline btn-sm" onclick="viewAssignmentQuestion('${a.id}')">📄 View Question PDF</button>` : ""}
+              ${mySub && (mySub.solutionPdfBase64 || mySub.solutionLink)
+                ? `<button class="btn btn-outline btn-sm" onclick="viewStudentSolution('${mySub.id}')">📑 View My Solution</button>`
+                : ""}
+              <button class="btn btn-primary btn-sm" onclick="openStudentSubmitModal('${a.id}', '${a.title.replace(/'/g, "\\'")}')">
+                ${mySub ? "↻ Re-upload Solution" : "⬆ Upload Solution PDF"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openStudentSubmitModal(assignId, title) {
+      document.getElementById("submitAssignId").value = assignId;
+      document.getElementById("stuSubmitTitle").textContent = `Submit Solution: ${title}`;
+      document.getElementById("stuSolutionPdf").value = "";
+      document.getElementById("stuSolutionLink").value = "";
+      document.getElementById("stuSolutionNotes").value = "";
+      document.getElementById("studentSubmitModal").classList.remove("hidden");
+    }
+
+    async function submitStudentWork() {
+      const assignId = document.getElementById("submitAssignId").value;
+      const pdfFile = document.getElementById("stuSolutionPdf").files[0];
+      const link = document.getElementById("stuSolutionLink").value.trim();
+      const notes = document.getElementById("stuSolutionNotes").value.trim();
+
+      if (!pdfFile && !link) {
+        alert("Please select a Solution PDF file or paste a Google Drive link.");
+        return;
+      }
+
+      const btn = document.getElementById("confirmSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Uploading Solution...";
+
+      try {
+        const solutionPdfBase64 = await fileToBase64(pdfFile);
+        const existing = allSubmissions.find(s => s.assignmentId === assignId && s.studentId === currentUser.userId);
+
+        if (existing) {
+          await submissionsCol.doc(existing.id).update({
+            solutionPdfBase64: solutionPdfBase64 || existing.solutionPdfBase64 || "",
+            solutionLink: link || existing.solutionLink || "",
+            notes,
+            submittedAt: new Date().toISOString()
+          });
+        } else {
+          await submissionsCol.add({
+            assignmentId: assignId,
+            studentId: currentUser.userId,
+            studentName: currentUser.name,
+            solutionPdfBase64,
+            solutionLink: link,
+            notes,
+            marks: "",
+            remarks: "",
+            submittedAt: new Date().toISOString()
+          });
+        }
+
+        closeModal("studentSubmitModal");
+        alert("Solution uploaded successfully!");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Assignment";
+      }
+    }
+  </script>
+</body>
+</html>
